@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Entity;
@@ -6,10 +6,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Net;
 using System.Web;
-using System.Web.Mvc;
 using ContosoUniversity.DAL;
 using ContosoUniversity.Models;
 using System.Data.Entity.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Http;
+
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 
 namespace ContosoUniversity.Controllers
 {
@@ -29,7 +36,7 @@ namespace ContosoUniversity.Controllers
         {
             if (id == null)
             {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+                return new StatusCodeResult(StatusCodes.Status400BadRequest);
             }
 
             // Commenting out original code to show how to use a raw SQL query.
@@ -41,7 +48,7 @@ namespace ContosoUniversity.Controllers
 
             if (department == null)
             {
-                return HttpNotFound();
+                return NotFound();
             }
             return View(department);
         }
@@ -54,11 +61,11 @@ namespace ContosoUniversity.Controllers
         }
 
         // POST: Department/Create
-        // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
+        // To protect from overposting attacks, please enable the specific properties you want to bind to, for
         // more details see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Create([Bind(Include = "DepartmentID,Name,Budget,StartDate,InstructorID")] Department department)
+        public async Task<ActionResult> Create([Bind("DepartmentID,Name,Budget,StartDate,InstructorID")] Department department)
         {
             if (ModelState.IsValid)
             {
@@ -76,19 +83,19 @@ namespace ContosoUniversity.Controllers
         {
             if (id == null)
             {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+                return new StatusCodeResult(StatusCodes.Status400BadRequest);
             }
             Department department = await db.Departments.FindAsync(id);
             if (department == null)
             {
-                return HttpNotFound();
+                return NotFound();
             }
             ViewBag.InstructorID = new SelectList(db.Instructors, "ID", "FullName", department.InstructorID);
             return View(department);
         }
 
         // POST: Department/Edit/5
-        // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
+        // To protect from overposting attacks, please enable the specific properties you want to bind to, for
         // more details see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -98,21 +105,21 @@ namespace ContosoUniversity.Controllers
 
             if (id == null)
             {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+                return new StatusCodeResult(StatusCodes.Status400BadRequest);
             }
 
             var departmentToUpdate = await db.Departments.FindAsync(id);
             if (departmentToUpdate == null)
             {
                 Department deletedDepartment = new Department();
-                TryUpdateModel(deletedDepartment, fieldsToBind);
+                await TryUpdateModelAsync(deletedDepartment, "", d => d.Name, d => d.Budget, d => d.StartDate, d => d.InstructorID, d => d.RowVersion);
                 ModelState.AddModelError(string.Empty,
                     "Unable to save changes. The department was deleted by another user.");
                 ViewBag.InstructorID = new SelectList(db.Instructors, "ID", "FullName", deletedDepartment.InstructorID);
                 return View(deletedDepartment);
             }
 
-            if (TryUpdateModel(departmentToUpdate, fieldsToBind))
+            if (await TryUpdateModelAsync(departmentToUpdate, "", d => d.Name, d => d.Budget, d => d.StartDate, d => d.InstructorID, d => d.RowVersion))
             {
                 try
                 {
@@ -170,7 +177,7 @@ namespace ContosoUniversity.Controllers
         {
             if (id == null)
             {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+                return new StatusCodeResult(StatusCodes.Status400BadRequest);
             }
             Department department = await db.Departments.FindAsync(id);
             if (department == null)
@@ -179,7 +186,7 @@ namespace ContosoUniversity.Controllers
                 {
                     return RedirectToAction("Index");
                 }
-                return HttpNotFound();
+                return NotFound();
             }
 
             if (concurrencyError.GetValueOrDefault())
